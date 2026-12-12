@@ -6,23 +6,52 @@ import joblib
 from pathlib import Path
 
 
+
 # ==========================================================
 # 1. LOAD TRAINED MODEL
 # ==========================================================
 
+import requests
+from pathlib import Path
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 MODEL_PATH = BASE_DIR / "california_housing_model.pkl"
+
+MODEL_URL = "https://github.com/AadiJain1256/California-vista/releases/download/v1.0.0/california_housing_model.pkl"
+
+
+def download_model():
+
+    try:
+        response = requests.get(MODEL_URL, stream=True, timeout=300)
+        response.raise_for_status()
+
+        with open(MODEL_PATH, "wb") as file:
+            for chunk in response.iter_content(chunk_size=1024 * 1024):
+                if chunk:
+                    file.write(chunk)
+
+        if not MODEL_PATH.exists() or MODEL_PATH.stat().st_size == 0:
+            raise RuntimeError("Downloaded model is missing or empty.")
+
+    except Exception as e:
+        if MODEL_PATH.exists():
+            MODEL_PATH.unlink()
+
+        st.error(f"Unable to download trained model: {e}")
+        st.stop()
+
+
+if not MODEL_PATH.exists():
+    with st.spinner("Downloading trained model. Please wait..."):
+        download_model()
 
 
 @st.cache_resource
 def load_model():
     return joblib.load(MODEL_PATH)
 
-
-if not MODEL_PATH.exists():
-    st.error("Trained model file not found. Check the model path.")
-    st.stop()
 
 model = load_model()
 
